@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CONTRACTO AI</title>
+    <!-- Tailwind CSS for rapid, modern styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for a clean look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for a better file input and overall feel */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Style the custom file upload button */
+        .file-input-label {
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .file-input-label:hover {
+            background-color: #f9fafb; /* gray-50 */
+            border-color: #06b6d4; /* cyan-500 */
+        }
+        
+        /* Highlight the drag-and-drop area */
+        .file-input-label.drag-over {
+            border-color: #06b6d4;
+            background-color: #f0faff; /* Light blue background */
+        }
+
+        /* Hide the default file input */
+        #pdf-upload {
+            display: none;
+        }
+
+        /* Specific risk-level colors for visual feedback */
+        .risk-high {
+            border-color: #ef4444; /* red-500 */
+        }
+        .risk-medium {
+            border-color: #f59e0b; /* amber-500 */
+        }
+        .risk-low {
+            border-color: #22c55e; /* green-500 */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-2xl mx-auto bg-white rounded-xl shadow-2xl p-6 md:p-8 space-y-6">
+        
+        <!-- Header Section -->
+        <div class="text-center">
+            <h1 class="text-3xl font-bold text-gray-900">CONTRACTO AI</h1>
+            <p class="text-gray-600 mt-2">Upload a legal document or contract to identify potential risks.</p>
+        </div>
+
+        <!-- File Upload Section -->
+        <div class="space-y-4">
+            <label for="pdf-upload" id="file-upload-label" class="file-input-label w-full flex flex-col items-center justify-center p-8 border-2 border-dashed border-gray-300 rounded-lg text-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-gray-400 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+                <span class="font-semibold text-cyan-600">Click to upload a file</span>
+                <span id="file-name-display" class="text-sm text-gray-500 mt-1">or drag and drop (PDF only)</span>
+            </label>
+            <input type="file" id="pdf-upload" accept=".pdf">
+
+            <div class="flex items-center space-x-2 text-gray-500">
+                <hr class="flex-grow border-t border-gray-300">
+                <span class="text-sm">OR</span>
+                <hr class="flex-grow border-t border-gray-300">
+            </div>
+
+            <div class="space-y-2">
+                <label class="block text-sm font-medium text-gray-700">Paste document text below</label>
+                <textarea id="text-input" rows="8" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 sm:text-sm p-3" placeholder="Paste your legal document text here..."></textarea>
+            </div>
+        </div>
+
+        <!-- Action Buttons Section -->
+        <div class="flex flex-col md:flex-row space-y-4 md:space-y-0 md:space-x-4">
+            <button id="analyze-button" class="flex-1 w-full bg-cyan-500 text-white font-semibold py-3 px-4 rounded-lg hover:bg-cyan-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white focus:ring-cyan-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors" disabled>
+                Analyze Document
+            </button>
+            <button id="solution-button" class="flex-1 w-full bg-purple-500 text-white font-semibold py-3 px-4 rounded-lg hover:bg-purple-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors" disabled>
+                Generate Solutions
+            </button>
+        </div>
+
+        <!-- Results Section -->
+        <div id="results-container" class="pt-6 space-y-4">
+            <!-- Loading animation will appear here -->
+            <div id="loader" class="hidden flex-col items-center justify-center text-center py-8">
+                <svg class="animate-spin h-8 w-8 text-gray-500 mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="font-semibold text-gray-700">Analyzing your document...</p>
+                <p class="text-sm text-gray-500">This may take a moment.</p>
+            </div>
+            
+            <!-- Analysis results will be dynamically inserted here -->
+            <div id="analysis-output"></div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DOM Element References ---
+        const pdfUploadInput = document.getElementById('pdf-upload');
+        const textInput = document.getElementById('text-input');
+        const analyzeButton = document.getElementById('analyze-button');
+        const solutionButton = document.getElementById('solution-button');
+        const fileNameDisplay = document.getElementById('file-name-display');
+        const loader = document.getElementById('loader');
+        const analysisOutput = document.getElementById('analysis-output');
+        const resultsContainer = document.getElementById('results-container');
+        const fileUploadLabel = document.getElementById('file-upload-label');
+
+        let selectedFile = null;
+        let pastedText = null;
+
+        // --- Event Listeners ---
+
+        // Listen for a file to be selected
+        pdfUploadInput.addEventListener('change', (event) => {
+            handleFileSelection(event.target.files[0]);
+        });
+
+        // Listen for text to be pasted
+        textInput.addEventListener('input', (event) => {
+            handleTextPasting(event.target.value);
+        });
+
+        // Listen for the analyze button click
+        analyzeButton.addEventListener('click', () => {
+            if (selectedFile || pastedText) {
+                handleAnalysis();
+            }
+        });
+
+        // Listen for the solution button click
+        solutionButton.addEventListener('click', () => {
+            if (selectedFile || pastedText) {
+                handleSolutions();
+            }
+        });
+
+        // --- Drag and Drop Handlers ---
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            fileUploadLabel.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
+
+        fileUploadLabel.addEventListener('dragenter', () => fileUploadLabel.classList.add('drag-over'), false);
+        fileUploadLabel.addEventListener('dragleave', () => fileUploadLabel.classList.remove('drag-over'), false);
+        fileUploadLabel.addEventListener('drop', handleDrop, false);
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        function handleDrop(e) {
+            fileUploadLabel.classList.remove('drag-over');
+            const dt = e.dataTransfer;
+            const file = dt.files[0];
+            if (file && file.type === 'application/pdf') {
+                handleFileSelection(file);
+            } else {
+                displayError("Please drop a valid PDF file.");
+            }
+        }
+        
+        // --- Core Functions ---
+
+        /**
+         * Handles a file selection, whether by click or drag-and-drop.
+         * @param {File} file The selected file object.
+         */
+        function handleFileSelection(file) {
+            selectedFile = file;
+            if (selectedFile) {
+                fileNameDisplay.textContent = selectedFile.name;
+                textInput.value = ''; // Clear text input
+                pastedText = null;
+                analyzeButton.disabled = false;
+                solutionButton.disabled = false;
+            } else {
+                fileNameDisplay.textContent = 'or drag and drop (PDF only)';
+                if (!pastedText) {
+                    analyzeButton.disabled = true;
+                    solutionButton.disabled = true;
+                }
+            }
+        }
+
+        /**
+         * Handles text pasted into the textarea.
+         * @param {string} text The pasted text content.
+         */
+        function handleTextPasting(text) {
+            pastedText = text.trim();
+            if (pastedText) {
+                pdfUploadInput.value = ''; // Clear file input
+                fileNameDisplay.textContent = 'Text content ready';
+                selectedFile = null;
+                analyzeButton.disabled = false;
+                solutionButton.disabled = false;
+            } else {
+                fileNameDisplay.textContent = 'or drag and drop (PDF only)';
+                if (!selectedFile) {
+                    analyzeButton.disabled = true;
+                    solutionButton.disabled = true;
+                }
+            }
+        }
+
+        /**
+         * Orchestrates the analysis process: shows loader, calls API, displays results.
+         */
+        async function handleAnalysis() {
+            // 1. Reset UI
+            analysisOutput.innerHTML = '';
+            loader.classList.remove('hidden');
+            loader.classList.add('flex');
+            analyzeButton.disabled = true;
+            solutionButton.disabled = true;
+
+            try {
+                // Determine the data to send based on user input
+                const dataToSend = selectedFile || pastedText;
+                const results = await mockApiCall(dataToSend);
+                
+                // 2. Display the results returned from the API
+                displayResults(results);
+
+            } catch (error) {
+                // 3. Handle any errors from the API call
+                console.error("Analysis failed:", error);
+                displayError("Failed to analyze the document. Please try again.");
+            } finally {
+                // 4. Clean up UI
+                loader.classList.add('hidden');
+                loader.classList.remove('flex');
+                analyzeButton.disabled = false; // Re-enable for another analysis
+                solutionButton.disabled = false;
+            }
+        }
+
+        /**
+         * Orchestrates the solution process: shows loader, calls API, displays solutions.
+         */
+        async function handleSolutions() {
+            // 1. Reset UI
+            analysisOutput.innerHTML = '';
+            loader.classList.remove('hidden');
+            loader.classList.add('flex');
+            analyzeButton.disabled = true;
+            solutionButton.disabled = true;
+
+            try {
+                const dataToSend = selectedFile || pastedText;
+                const results = await mockSolutionApi(dataToSend);
+                displaySolutions(results);
+            } catch (error) {
+                console.error("Solutions failed:", error);
+                displayError("Failed to generate solutions. Please try again.");
+            } finally {
+                loader.classList.add('hidden');
+                loader.classList.remove('flex');
+                analyzeButton.disabled = false;
+                solutionButton.disabled = false;
+            }
+        }
+
+
+        /**
+         * MOCK FUNCTION: Simulates sending the file to the backend and getting a response.
+         * Replace the contents of this function with your actual `fetch` call.
+         */
+        function mockApiCall(inputData) {
+            console.log(`Simulating analysis for: ${typeof inputData}`);
+            
+            return new Promise((resolve) => {
+                // Simulate network delay (2-3 seconds)
+                setTimeout(() => {
+                    let mockResponse;
+                    if (typeof inputData === 'string') {
+                        // Mock response for pasted text
+                        mockResponse = {
+                            fileName: "Pasted Text",
+                            summary: "The pasted text has 2 clauses with notable risks.",
+                            analysis: [
+                                {
+                                    risk: "High",
+                                    clause: "Lack of specific terms",
+                                    summary: "The text lacks specific dates, financial figures, and defined parties, making the agreement ambiguous and legally unenforceable.",
+                                    recommendation: "Ensure all key terms, including dates, names, and monetary values, are clearly stated."
+                                },
+                                {
+                                    risk: "Medium",
+                                    clause: "Vague scope of work",
+                                    summary: "The scope of work is described in general terms, which could lead to disputes over project deliverables and expectations.",
+                                    recommendation: "Add a detailed, itemized list of deliverables, timelines, and responsibilities for each party."
+                                }
+                            ]
+                        };
+                    } else {
+                         // Mock response for file upload
+                        mockResponse = {
+                            fileName: inputData.name,
+                            summary: "The document contains 3 clauses with notable risk.",
+                            analysis: [
+                                {
+                                    risk: "High",
+                                    clause: "Clause 8.2: Indemnification",
+                                    summary: "The indemnification clause is unilateral and exposes your party to significant liability without reciprocal protection.",
+                                    recommendation: "Negotiate for a mutual indemnification clause."
+                                },
+                                {
+                                    risk: "Medium",
+                                    clause: "Clause 11: Termination for Convenience",
+                                    summary: "The counterparty can terminate the agreement with only 15 days notice, which may be insufficient for transition.",
+                                    recommendation: "Request a longer notice period, such as 30 or 60 days."
+                                },
+                                {
+                                    risk: "Low",
+                                    clause: "Clause 4.1: Payment Terms",
+                                    summary: "Payment terms are set to Net 30, which is standard for the industry.",
+                                    recommendation: "No immediate action required, but monitor for timely payments."
+                                }
+                            ]
+                        };
+                    }
+                    resolve(mockResponse);
+                }, 2500);
+            });
+        }
+
+        /**
+         * MOCK FUNCTION: Simulates getting document-wide solutions.
+         */
+        function mockSolutionApi(inputData) {
+            console.log(`Simulating solutions for: ${typeof inputData}`);
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    let mockSolutions;
+                    if (typeof inputData === 'string') {
+                        // Mock solutions for pasted text
+                        mockSolutions = {
+                            summary: "Based on the pasted text, here are some structural and content-based solutions.",
+                            solutions: [
+                                "Create a 'Definitions' section at the beginning to define key terms like 'Effective Date', 'Services', and 'Confidential Information'.",
+                                "Implement a clear 'Termination' clause that outlines specific conditions and required notice periods for ending the agreement.",
+                                "Add a section on 'Limitation of Liability' to cap potential financial exposure for both parties.",
+                                "Include a 'Dispute Resolution' clause that specifies the process for handling disagreements, such as mediation or arbitration.",
+                                "Review the entire document for consistency in language and formatting to improve its professional appearance."
+                            ]
+                        };
+                    } else {
+                        // Mock solutions for file upload
+                        mockSolutions = {
+                            summary: "Here are potential solutions for improving the document's structure and content.",
+                            solutions: [
+                                "Replace Clause 8.2 with a mutual indemnification clause to balance liability for both parties.",
+                                "Amend Clause 11 to extend the notice period to 60 days to allow for a more orderly transition.",
+                                "Add a new section defining a clear dispute resolution process, such as a binding arbitration agreement, to reduce legal costs and time.",
+                                "Insert a new clause that specifies the governing law and jurisdiction to prevent jurisdictional conflicts.",
+                                "Standardize terminology throughout the document by creating a defined terms section at the beginning."
+                            ]
+                        };
+                    }
+                    resolve(mockSolutions);
+                }, 2500);
+            });
+        }
+        
+        /**
+         * Renders the analysis results into the DOM.
+         * @param {object} data The JSON response from the backend.
+         */
+        function displayResults(data) {
+            analysisOutput.innerHTML = ''; // Clear previous results
+
+            if (!data || !data.analysis || data.analysis.length === 0) {
+                displayError("No risks were identified in the document.");
+                return;
+            }
+            
+            // Create a general summary card
+            const summaryCard = document.createElement('div');
+            summaryCard.className = 'bg-gray-50 p-4 rounded-lg mb-4';
+            summaryCard.innerHTML = `
+                <h2 class="text-xl font-semibold text-gray-800">Analysis Complete</h2>
+                <p class="text-gray-600 mt-1">${data.summary}</p>
+            `;
+            analysisOutput.appendChild(summaryCard);
+
+            // Create a card for each identified risk
+            data.analysis.forEach(item => {
+                const riskCard = document.createElement('div');
+                
+                // Determine card styling based on risk level
+                let riskColorClass = getRiskColorClass(item.risk);
+                let badgeColorClass = getRiskBadgeColor(item.risk);
+
+                riskCard.className = `bg-white p-5 rounded-lg border-l-4 ${riskColorClass} mb-4 shadow-sm`;
+                
+                riskCard.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <h3 class="font-semibold text-lg text-gray-800">${item.clause}</h3>
+                        <span class="text-sm font-bold px-3 py-1 rounded-full ${badgeColorClass}">${item.risk} Risk</span>
+                    </div>
+                    <p class="text-gray-600 mt-2">${item.summary}</p>
+                    <p class="text-gray-700 mt-3 text-sm"><span class="font-semibold">Recommendation:</span> ${item.recommendation}</p>
+                `;
+                
+                analysisOutput.appendChild(riskCard);
+            });
+        }
+
+        /**
+         * Renders the general solutions into the DOM.
+         * @param {object} data The JSON response from the backend.
+         */
+        function displaySolutions(data) {
+            analysisOutput.innerHTML = ''; // Clear previous content
+
+            if (!data || !data.solutions || data.solutions.length === 0) {
+                analysisOutput.innerHTML = `
+                    <div class="bg-gray-50 border-l-4 border-gray-400 text-gray-700 p-4 rounded-lg">
+                        <p class="font-bold">No Solutions Found</p>
+                        <p>No further solutions were identified for this document.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const summaryCard = document.createElement('div');
+            summaryCard.className = 'bg-gray-50 p-4 rounded-lg mb-4';
+            summaryCard.innerHTML = `
+                <h2 class="text-xl font-semibold text-gray-800">Solutions for Document Issues</h2>
+                <p class="text-gray-600 mt-1">${data.summary}</p>
+            `;
+            analysisOutput.appendChild(summaryCard);
+
+            const solutionList = document.createElement('ul');
+            solutionList.className = 'space-y-4';
+
+            data.solutions.forEach(solution => {
+                const listItem = document.createElement('li');
+                listItem.className = 'bg-white p-5 rounded-lg border-l-4 border-purple-400 shadow-sm';
+                listItem.innerHTML = `<p class="text-gray-700">${solution}</p>`;
+                solutionList.appendChild(listItem);
+            });
+            analysisOutput.appendChild(solutionList);
+        }
+        
+        /**
+         * Displays an error message in the output area.
+         * @param {string} message The error message to display.
+         */
+        function displayError(message) {
+            analysisOutput.innerHTML = `
+                <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded-lg">
+                    <p class="font-bold">An Error Occurred</p>
+                    <p>${message}</p>
+                </div>
+            `;
+        }
+
+        /**
+         * Helper function to return CSS classes for the risk card border.
+         * @param {string} riskLevel The risk level ('High', 'Medium', 'Low').
+         * @returns {string} Tailwind CSS classes for the card border.
+         */
+        function getRiskColorClass(riskLevel) {
+            switch (riskLevel) {
+                case 'High':
+                    return 'risk-high';
+                case 'Medium':
+                    return 'risk-medium';
+                case 'Low':
+                default:
+                    return 'risk-low';
+            }
+        }
+
+        /**
+         * Helper function to return CSS classes for the risk badge.
+         * @param {string} riskLevel The risk level ('High', 'Medium', 'Low').
+         * @returns {string} Tailwind CSS classes for the badge.
+         */
+        function getRiskBadgeColor(riskLevel) {
+            switch (riskLevel) {
+                case 'High':
+                    return 'bg-red-100 text-red-800';
+                case 'Medium':
+                    return 'bg-amber-100 text-amber-800';
+                case 'Low':
+                default:
+                    return 'bg-green-100 text-green-800';
+            }
+        }
+    </script>
+</body>
+</html>
